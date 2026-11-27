@@ -17,6 +17,7 @@ Domi's photos live in `media/domi/`. She is drawn in `domi.js`; the sweater stor
 - `garment.js` – the full-screen shirt story: a needle threads the top button, the screen frays open to show the heart, brain, eyes and muscle sewn inside, then stitches itself shut
 - `needle.js` – the needle-and-yarn cursor (mouse only; off with reduced motion)
 - `cad.js` – the CAD lab 3D viewer (three.js)
+- `card/` – the 3D forest business card at shiqilin.org/card (edit `PROFILE` at the top of `card/card.js`). `card/#back` opens straight to the QR side.
 - `vendor/` – bundled three.js, so the site has no outside script dependencies
 - `favicon.svg` – browser tab icon
 
