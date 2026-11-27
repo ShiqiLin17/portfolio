@@ -1,122 +1,9 @@
 const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
+const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/"/g, "&quot;");
 
 document.getElementById("year").textContent = new Date().getFullYear();
-
-/* ---------- Power switch (theme) ---------- */
-const power = $("#power");
-function currentTheme() {
-  const set = document.documentElement.dataset.theme;
-  if (set) return set;
-  return window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
-}
-function syncPower() {
-  const lightsOn = currentTheme() === "light";
-  power.setAttribute("aria-pressed", String(lightsOn));
-  power.setAttribute("aria-label", lightsOn ? "Turn lights off (dark mode)" : "Turn lights on (light mode)");
-  document.dispatchEvent(new CustomEvent("themechange", { detail: currentTheme() }));
-}
-power.addEventListener("click", () => {
-  const next = currentTheme() === "light" ? "dark" : "light";
-  document.documentElement.dataset.theme = next;
-  try { localStorage.setItem("theme", next); } catch (e) {}
-  syncPower();
-});
-syncPower();
-
-/* ---------- Ransom-note cut-out letters ----------
-   Each letter becomes its own newspaper clipping with a font, paper and tilt
-   picked from a seeded sequence, so the look is the same on every visit. */
-let seed = 7;
-const rand = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
-function ransom(el, label) {
-  const text = el.textContent;
-  if (label) el.setAttribute("aria-label", text);
-  const letter = (c) => {
-    const f = Math.floor(rand() * 5);
-    const bg = Math.floor(rand() * 8);
-    const r = (rand() * 10 - 5).toFixed(1);
-    const y = (rand() * 6 - 3).toFixed(1);
-    return `<span class="ch f${f} b${bg}" style="--r:${r}deg;--y:${y}px" aria-hidden="true">${c}</span>`;
-  };
-  // keep each word together so a heading never breaks mid-word
-  el.innerHTML = text.split(" ").map((w) => `<span class="word">${[...w].map(letter).join("")}</span>`).join('<span class="gap"> </span>');
-}
-$$(".split").forEach((w) => ransom(w, false));
-// Make the "hi" hiding in "Shiqi" pop: same color, a little bigger, and it waves.
-{
-  const first = $$(".hero-name .split")[0];
-  const letters = first ? $$(".ch", first) : [];
-  letters.forEach((c, i) => {
-    if (c.textContent === "h" && letters[i + 1] && letters[i + 1].textContent === "i") {
-      [c, letters[i + 1]].forEach((x) => {
-        x.className = x.className.replace(/\bb\d\b/, "").replace(/\bf\d\b/, "") + " hi f0";
-      });
-    }
-  });
-}
-$$(".ransom").forEach((h) => ransom(h, true));
-const dateline = $("#live-date");
-if (dateline) dateline.textContent = new Date().toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric", year: "numeric", timeZone: "America/New_York" });
-if (!reduceMotion) {
-  $$(".split .ch").forEach((ch) => {
-    ch.addEventListener("mouseenter", () => {
-      ch.classList.add("hop");
-      setTimeout(() => ch.classList.remove("hop"), 380);
-    });
-  });
-}
-
-
-
-/* ---------- Scroll story: which step is showing ---------- */
-const story = $("#build");
-const steps = $$(".step", story).sort((a, b) => a.dataset.step - b.dataset.step);
-const stepBar = $("#step-bar");
-window.storyProgress = 0;
-function updateStory() {
-  const r = story.getBoundingClientRect();
-  const total = r.height - window.innerHeight;
-  const p = Math.max(0, Math.min(1, -r.top / total));
-  window.storyProgress = p;
-  const active = Math.min(steps.length - 1, Math.floor(p * steps.length));
-  steps.forEach((s, i) => s.classList.toggle("is-active", i === active));
-  story.dataset.step = active;
-  stepBar.style.height = (p * 100).toFixed(1) + "%";
-  updateCue(active);
-}
-
-// A sticky note that keeps telling people there's more inside the sweater.
-const cue = $("#scroll-cue");
-const cueText = $("#cue-text");
-const cueDots = $("#cue-dots");
-const cueLines = [
-  "keep scrolling · Domi wants that yarn",
-  "keep scrolling · 4 more parts inside",
-  "keep scrolling · 3 more to go",
-  "keep scrolling · 2 more to go",
-  "keep scrolling · Domi's rolling it back up",
-  "all knitted up! keep going for my projects",
-];
-let lastCue = -1;
-function updateCue(active) {
-  if (!cue || active === lastCue) return;
-  lastCue = active;
-  cueDots.innerHTML = steps.map((_, i) => `<i class="${i <= active ? "on" : ""}"></i>`).join("");
-  cueText.textContent = cueLines[active] || cueLines[0];
-  cue.classList.toggle("done", active === steps.length - 1);
-  cue.classList.remove("bump");
-  void cue.offsetWidth;
-  cue.classList.add("bump");
-}
-window.addEventListener("scroll", () => requestAnimationFrame(updateStory), { passive: true });
-window.addEventListener("resize", updateStory);
-setTimeout(updateStory, 0);
-
-/* ---------- Projects pinboard ---------- */
-const cards = $$("#carousel .card");
-const dragged = false;
 
 /* ---------- Project details ---------- */
 const projects = {
@@ -395,42 +282,42 @@ const experience = {
   },
 };
 
+/* ---------- Detail dialog ---------- */
 const dialog = $("#detail");
 const detailBody = $("#detail-body");
 let lastOpener = null;
-const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/"/g, "&quot;");
 
 function mediaHTML(media = [], placeholder) {
   if (!media.length && placeholder) {
-    return `<div class="gallery"><div class="slot wide-slot"><span class="slot-icon" aria-hidden="true">▣</span>${esc(placeholder)}</div></div>`;
+    return `<div class="gallery"><div class="slot wide"><span aria-hidden="true">✿</span>${esc(placeholder)}</div></div>`;
   }
   if (!media.length) {
     return `<div class="gallery">
-      <div class="slot"><span class="slot-icon" aria-hidden="true">▣</span>Photos coming soon</div>
-      <div class="slot"><span class="slot-icon" aria-hidden="true">▶</span>Video coming soon</div>
+      <div class="slot"><span aria-hidden="true">✿</span>Photos coming soon</div>
+      <div class="slot"><span aria-hidden="true">▶</span>Video coming soon</div>
     </div>`;
   }
   return `<div class="gallery">${media.map((m) => {
-    if (m.type === "image") return `<figure${m.fit || m.wide ? ` class="${[m.fit && "fit", m.wide && "wide"].filter(Boolean).join(" ")}"` : ""}><img src="${esc(m.src)}" alt="${esc(m.alt || "")}" loading="lazy">${m.caption ? `<figcaption>${esc(m.caption)}</figcaption>` : ""}</figure>`;
+    const cls = [m.fit && "fit", m.wide && "wide"].filter(Boolean).join(" ");
+    if (m.type === "image") return `<figure${cls ? ` class="${cls}"` : ""}><img src="${esc(m.src)}" alt="${esc(m.alt || "")}" loading="lazy">${m.caption ? `<figcaption>${esc(m.caption)}</figcaption>` : ""}</figure>`;
     if (m.type === "video") return `<figure><video src="${esc(m.src)}" controls playsinline preload="metadata"></video>${m.caption ? `<figcaption>${esc(m.caption)}</figcaption>` : ""}</figure>`;
     if (m.type === "youtube") return `<figure class="wide"><iframe src="https://www.youtube-nocookie.com/embed/${esc(m.id)}" title="${esc(m.caption || "Video")}" allow="encrypted-media; picture-in-picture" allowfullscreen loading="lazy"></iframe></figure>`;
     return "";
   }).join("")}</div>`;
 }
 function linksHTML(links = []) {
-  if (!links.length) return `<p class="links"><span class="link-slot">Links coming soon</span></p>`;
-  return `<p class="links">${links.map((l) => `<a href="${esc(l.href)}" target="_blank" rel="noopener">${esc(l.label)}</a>`).join("")}</p>`;
+  if (!links.length) return "";
+  return `<p class="links">${links.map((l) => `<a class="btn" href="${esc(l.href)}" target="_blank" rel="noopener">${esc(l.label)} ↗</a>`).join("")}</p>`;
 }
-
 function openDetail(p, opener) {
   if (!p) return;
   lastOpener = opener;
   detailBody.innerHTML = `
-    <div class="detail-art" style="background:${p.color}">${esc(p.art)}</div>
+    <div class="detail-art" style="--tone:${p.color}"><span>${esc(p.art)}</span></div>
     <div class="detail-content">
       <p class="when">${esc(p.when)}</p>
       <h2 id="detail-title">${esc(p.title)}</h2>
-      <p>${esc(p.summary)}</p>
+      <p class="summary">${esc(p.summary)}</p>
       ${linksHTML(p.links)}
       ${mediaHTML(p.media, p.placeholder)}
       ${p.sections.map(([h, items]) => `<h3>${esc(h)}</h3><ul class="points">${items.map((i) => `<li>${esc(i)}</li>`).join("")}</ul>`).join("")}
@@ -440,10 +327,11 @@ function openDetail(p, opener) {
 }
 experience.bio = projects.bio;
 experience.buji = projects.buji;
-const openProject = (key, opener) => openDetail(projects[key], opener);
-cards.forEach((card) => {
-  $(".open", card).addEventListener("click", (e) => openProject(card.dataset.project, e.currentTarget));
-  $(".card-art", card).addEventListener("click", () => { if (!dragged) openProject(card.dataset.project, $(".open", card)); });
+
+$$(".card[data-project]").forEach((card) => {
+  const open = () => openDetail(projects[card.dataset.project], $(".open", card));
+  $(".open", card).addEventListener("click", open);
+  $(".card-art", card).addEventListener("click", open);
 });
 $$("#timeline li[data-exp]").forEach((li) => {
   $(".open", li).addEventListener("click", (e) => openDetail(experience[li.dataset.exp], e.currentTarget));
@@ -452,18 +340,59 @@ $("#detail-close").addEventListener("click", () => dialog.close());
 dialog.addEventListener("click", (e) => { if (e.target === dialog) dialog.close(); });
 dialog.addEventListener("close", () => lastOpener && lastOpener.focus());
 
-/* ---------- Timeline trace fills as you scroll ---------- */
+/* ---------- Things rise into place as you reach them ---------- */
+{
+  const els = $$(".rise");
+  if (reduceMotion || !("IntersectionObserver" in window)) {
+    els.forEach((el) => el.classList.add("in"));
+  } else {
+    const io = new IntersectionObserver((entries) => {
+      entries.forEach((e) => { if (e.isIntersecting) { e.target.classList.add("in"); io.unobserve(e.target); } });
+    }, { rootMargin: "0px 0px -8% 0px", threshold: 0.08 });
+    els.forEach((el) => io.observe(el));
+  }
+}
+
+/* ---------- Project cards tilt in 3D under the cursor ---------- */
+if (!reduceMotion && window.matchMedia("(pointer: fine)").matches) {
+  $$(".card").forEach((card) => {
+    card.addEventListener("pointermove", (e) => {
+      const r = card.getBoundingClientRect();
+      const x = (e.clientX - r.left) / r.width - 0.5;
+      const y = (e.clientY - r.top) / r.height - 0.5;
+      card.style.setProperty("--rx", (-y * 10).toFixed(2) + "deg");
+      card.style.setProperty("--ry", (x * 12).toFixed(2) + "deg");
+      card.style.setProperty("--gx", ((x + 0.5) * 100).toFixed(1) + "%");
+      card.style.setProperty("--gy", ((y + 0.5) * 100).toFixed(1) + "%");
+    });
+    card.addEventListener("pointerleave", () => {
+      card.style.removeProperty("--rx");
+      card.style.removeProperty("--ry");
+    });
+  });
+}
+
+/* ---------- Timeline: the stem grows and each poppy blooms ---------- */
 const timeline = $("#timeline");
 const items = $$("li", timeline);
 function updateTimeline() {
   const r = timeline.getBoundingClientRect();
-  const mark = window.innerHeight * 0.6;
+  const mark = window.innerHeight * 0.62;
   const pct = Math.max(0, Math.min(1, (mark - r.top) / r.height));
   timeline.style.setProperty("--fill", (pct * 100).toFixed(1) + "%");
-  items.forEach((li) => li.classList.toggle("is-lit", li.getBoundingClientRect().top < mark));
+  items.forEach((li) => li.classList.toggle("bloom", li.getBoundingClientRect().top < mark));
 }
 window.addEventListener("scroll", () => requestAnimationFrame(updateTimeline), { passive: true });
+window.addEventListener("resize", updateTimeline);
 updateTimeline();
+
+/* ---------- Header gets a glass backing once you scroll ---------- */
+{
+  const header = $(".site-header");
+  const onScroll = () => header.classList.toggle("scrolled", window.scrollY > 40);
+  window.addEventListener("scroll", onScroll, { passive: true });
+  onScroll();
+}
 
 /* ---------- Skills filter ---------- */
 const chips = $$("#chips li");
@@ -491,106 +420,17 @@ $("#copy-email").addEventListener("click", async () => {
   toast._t = setTimeout(() => (toast.textContent = ""), 3000);
 });
 
-
 /* ---------- Photos of me ----------
    Drop pictures into media/me/ and list them here, e.g.
    { src: "media/me/robotics-lab.jpg", alt: "Me in the robotics lab" }
-   The first photo goes in the About polaroid. Domi's photos live in
-   media/domi/ and are revealed at the very end of the page. */
+   The first photo goes in the About portrait. */
 const ME_PHOTOS = [];
-
 const portrait = $("#portrait-slot");
 if (portrait && ME_PHOTOS[0]) {
   portrait.outerHTML = `<img src="${esc(ME_PHOTOS[0].src)}" alt="${esc(ME_PHOTOS[0].alt || "Shiqi")}">`;
 }
-/* ---------- Mailbox → envelope → letter ---------- */
-{
-  const mail = $("#mail");
-  const box = $("#mailbox");
-  const env = $("#envelope");
-  const letter = $("#letter");
-  const hint = $("#mail-hint");
-  const reseal = $("#reseal");
-  const wait = (ms) => new Promise((r) => setTimeout(r, reduceMotion ? 0 : ms));
-  const setState = (st, text) => { mail.dataset.state = st; if (text) hint.textContent = text; };
 
-  async function deliver() {
-    if (mail.dataset.state !== "closed") return;
-    setState("out", "A letter popped out! Click the envelope to open it.");
-    box.setAttribute("aria-label", "Mailbox is open");
-    box.disabled = true;
-    env.tabIndex = 0;
-    await wait(900);
-    env.focus({ preventScroll: true });
-  }
-  async function openLetter() {
-    if (mail.dataset.state !== "out") return;
-    setState("opening", "Unfolding…");
-    env.tabIndex = -1;
-    await wait(1100);
-    setState("read", "Thanks for stopping by ♡");
-    letter.focus({ preventScroll: true });
-    await wait(80);
-    $("#about").scrollIntoView({ behavior: reduceMotion ? "auto" : "smooth", block: "start" });
-  }
-  function close() {
-    setState("closed", "You've got mail! Pull the mailbox door down, or click it.");
-    box.disabled = false;
-    box.setAttribute("aria-label", "Open the mailbox");
-    $("#about").scrollIntoView({ behavior: reduceMotion ? "auto" : "smooth" });
-    box.focus({ preventScroll: true });
-  }
-
-  box.addEventListener("click", deliver);
-  env.addEventListener("click", openLetter);
-  reseal.addEventListener("click", close);
-
-  // Drag the door down to open it.
-  let start = null;
-  box.addEventListener("pointerdown", (e) => { start = e.clientY; box.setPointerCapture(e.pointerId); });
-  box.addEventListener("pointermove", (e) => {
-    if (start === null || mail.dataset.state !== "closed") return;
-    const pull = Math.max(0, Math.min(1, (e.clientY - start) / 90));
-    mail.style.setProperty("--pull", pull.toFixed(2));
-    if (pull >= 1) { start = null; mail.style.removeProperty("--pull"); deliver(); }
-  });
-  const endDrag = () => { start = null; mail.style.removeProperty("--pull"); };
-  box.addEventListener("pointerup", endDrag);
-  box.addEventListener("pointercancel", endDrag);
-}
-
-/* ---------- The "keep scrolling" note follows the cursor ----------
-   It trails a little behind and to the lower right, never catches clicks,
-   and only shows while the sweater is on screen. Touch screens keep it docked. */
-{
-  const garment = $("#garment");
-  const note = $("#scroll-cue");
-  const fine = window.matchMedia("(pointer: fine)").matches;
-  if (garment && note && fine && !reduceMotion) {
-    note.classList.add("follow");
-    let tx = null, ty = null, x = 0, y = 0, inView = false;
-    new IntersectionObserver(([e]) => (inView = e.isIntersecting), { threshold: 0.3 }).observe(garment);
-    window.addEventListener("pointermove", (e) => {
-      if (e.pointerType !== "mouse") return;
-      tx = e.clientX; ty = e.clientY;
-    }, { passive: true });
-    (function follow() {
-      requestAnimationFrame(follow);
-      if (!inView || tx === null) { note.classList.remove("near"); return; }
-      const r = garment.getBoundingClientRect();
-      const w = note.offsetWidth, h = note.offsetHeight;
-      const gx = Math.min(r.width - w - 12, Math.max(12, tx - r.left + 26));
-      const gy = Math.min(r.height - h - 12, Math.max(12, ty - r.top + 30));
-      x += (gx - x) * 0.12; y += (gy - y) * 0.12;
-      note.style.left = x.toFixed(1) + "px";
-      note.style.top = y.toFixed(1) + "px";
-      note.classList.add("near");
-    })();
-  }
-}
-
-
-/* ---------- Certificates as embroidered merit badges ----------
+/* ---------- Honors & certificates ----------
    To add a credential link or a scan of the certificate, give an entry
    links: [{ label: "View credential", href: "https://..." }] or
    media: [{ type: "image", src: "media/certs/excel.jpg", alt: "Certificate" }]. */
@@ -623,22 +463,16 @@ const HONORS = [
   { abbr: "$1K", title: "Research Stipend", kind: "Honor", issuer: "Brooklyn College AREAC · 2023", text: "Recognized for outstanding contribution to invasive species field research at Jamaica Bay, with a research poster presented at the American Museum of Natural History.", media: [{ type: "image", src: "media/areac/poster.jpg", alt: "Research poster: Biological Control of Invasive Species, Phragmites australis", caption: "The poster", fit: true, wide: true }] },
 ];
 {
-  const tones = ["#c4dfcd", "#c6dceb", "#eadcc3", "#d3e2d0", "#efe4c2", "#b9d3dd"];
+  const tones = ["#c4e5cc", "#c9dbf3", "#f9d9c4", "#d9cdf0", "#f7cbd4", "#c3e6d6"];
   const flat = CERTS.flatMap((g) => g.items);
-  const frame = (c, i, honor) => {
+  const badge = (c, i, honor) => {
     c.color = tones[i % tones.length];
-    const kind = c.kind || (/Onramp|Certificate|Program|Training/.test(c.title) ? "Certificate of Completion" : "Certification");
-    return `<li><button type="button" class="frame-btn${honor ? " honor" : ""}" data-i="${i}" style="--tone:${c.color}">
-      <span class="frame"><span class="cert-doc">
-        <span class="cert-kicker">${esc(kind)}</span>
-        <span class="cert-to">presented to</span>
-        <span class="cert-name">Shiqi Lin</span>
-        <span class="cert-for">${esc(c.title)}</span>
-        <span class="cert-issuer">${esc(c.issuer)}</span>
-        <span class="cert-seal">${esc(c.abbr)}</span>
-        ${honor ? '<span class="ribbon" aria-hidden="true"></span>' : ""}
-      </span></span>
-      ${c.links ? '<span class="cert-verified">✓ verified</span>' : ""}
+    const kind = c.kind || (/Onramp|Certificate|Program|Training/.test(c.title) ? "Certificate" : "Certification");
+    return `<li><button type="button" class="badge${honor ? " honor" : ""}" style="--tone:${c.color}">
+      <span class="seal" aria-hidden="true">${esc(c.abbr)}</span>
+      <span class="b-text"><span class="b-kind">${esc(kind)}${c.links ? ' <i class="ok" title="Verifiable online">✓</i>' : ""}</span>
+      <span class="b-title">${esc(c.title)}</span>
+      <span class="b-issuer">${esc(c.issuer)}</span></span>
     </button></li>`;
   };
   const open = (c, opener) => openDetail({
@@ -646,13 +480,11 @@ const HONORS = [
     links: c.links, media: c.media, placeholder: "Certificate scan coming soon",
     sections: c.where ? [["Where", [c.where]]] : [],
   }, opener);
-  const hw = $("#honors-wall"), cw = $("#certs-wall");
-  if (hw) {
-    hw.innerHTML = HONORS.map((c, i) => frame(c, i + 2, true)).join("");
-    $$(".frame-btn", hw).forEach((b) => b.addEventListener("click", (e) => open(HONORS[+b.dataset.i - 2], e.currentTarget)));
-  }
-  if (cw) {
-    cw.innerHTML = flat.map((c, i) => frame(c, i, false)).join("");
-    $$(".frame-btn", cw).forEach((b) => b.addEventListener("click", (e) => open(flat[+b.dataset.i], e.currentTarget)));
-  }
+  const fill = (el, list, honor, offset) => {
+    if (!el) return;
+    el.innerHTML = list.map((c, i) => badge(c, i + offset, honor)).join("");
+    $$(".badge", el).forEach((b, i) => b.addEventListener("click", (e) => open(list[i], e.currentTarget)));
+  };
+  fill($("#honors-wall"), HONORS, true, 2);
+  fill($("#certs-wall"), flat, false, 0);
 }

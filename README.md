@@ -1,28 +1,21 @@
 # Shiqi Lin — Portfolio
 
-A handmade, scrapbook-style portfolio starring Domi, my cream-and-white British longhair. Plain HTML, CSS and JavaScript, no build step.
-
-- **The yarn cursor**: your pointer is a little ball of yarn, and a tiny Domi trots along the bottom of the screen chasing it. Rub her to pet her (she purrs), click her to say hi, leave her alone and she naps. The 🐾 button in the header sends her away or calls her back.
-- **Feed Domi**: a mini game in the hero, set in Domi's real corner (bamboo shelf, cans, the Domi mat, her talking buttons). A Kibble-O-Matic sprays kibble and you catch it in her bowl for 30 seconds; the score is written on the shelf. Code in `game.js`.
-- **Pull the yarn**: the screen becomes a knitted sweater. Domi bats the loose strand hanging from the top button, pulls it, and the sweater unravels to show the robot parts knitted inside.
-- **Domi is real**: every drawing of Domi is based on a real photo (the washing-machine porthole, the toilet inspection, the blinds cord, our naps). The end of the page reveals the photos, which develop like instant film.
-
-Domi's photos live in `media/domi/`. She is drawn in `domi.js`; the sweater story is `garment.js`; the yarn cursor is `needle.js`.
+A pastel poppy meadow in 3D. The whole page floats over a live three.js scene: wind-blown grass and coral, blush and peach poppies up close, seven rolling hill layers fading into a lavender haze, soft clouds and drifting petals. Scrolling walks the camera slowly through the meadow. Content sits on frosted-glass panels stacked like layers of pastel paper. Plain HTML, CSS and JavaScript, no build step.
 
 ## Files
 
 - `index.html` – all page content (edit text here)
 - `styles.css` – colors, fonts and layout (palette variables are at the top)
-- `script.js` – interactions: mailbox letter, keep-scrolling note, lights switch, "Shiqi Times" front page, project pinboard and pop-ups, cursor-following scroll note, timeline, skills filter, copy email
-- `garment.js` – the full-screen shirt story: a needle threads the top button, the screen frays open to show the heart, brain, eyes and muscle sewn inside, then stitches itself shut
-- `needle.js` – the needle-and-yarn cursor (mouse only; off with reduced motion)
+- `meadow.js` – the 3D meadow behind the page (grass, poppies, hills, sky, clouds, petals). It uses fewer blades on phones and small laptops, pauses when the tab is hidden, and holds still for visitors who prefer reduced motion. If WebGL isn't available, a CSS sky-and-hills drawing shows instead.
+- `script.js` – project and experience pop-ups, honors and certificates, timeline poppies, skills filter, copy email
 - `cad.js` – the CAD lab 3D viewer (three.js)
 - `vendor/` – bundled three.js, so the site has no outside script dependencies
+- `media/` – photos (`domi/` for Domi, `me/` for photos of me)
 - `favicon.svg` – browser tab icon
 
-Project pop-up text lives in the `projects` object in `script.js`, and experience pop-ups in the `experience` object.
+Project pop-up text lives in the `projects` object in `script.js`, experience pop-ups in the `experience` object, and certificates in `CERTS` and `HONORS`.
 
-### Adding photos, videos and links
+## Adding photos, videos and links
 
 Put files in `media/`, then add to any project or experience entry in `script.js`:
 
@@ -39,7 +32,7 @@ Entries without media show "coming soon" placeholders.
 
 ### Photos of me
 
-Put pictures in `media/me/` and list them in `ME_PHOTOS` at the bottom of `script.js`. The first one goes in the About polaroid, and the second (or first) is hidden in the shirt pocket for visitors to drag out.
+Put pictures in `media/me/` and list them in `ME_PHOTOS` in `script.js`. The first one goes in the About portrait.
 
 ### CAD models
 
